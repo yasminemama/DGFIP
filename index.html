@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Grist Widget</title>
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <style>
+    body { font-family: Arial; padding: 12px; }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+    #status { margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<h3>🔄 Lancer traitement</h3>
+
+<button id="run">Lancer</button>
+
+<div id="status">Prêt</div>
+
+<script>
+  let record = null;
+  const status = document.getElementById("status");
+
+  // connexion Grist
+  grist.ready({ requiredAccess: 'read table' });
+
+  // récup ligne sélectionnée
+  grist.onRecord((r) => {
+    record = r;
+    status.textContent = "Ligne sélectionnée OK";
+  });
+
+  // bouton
+  document.getElementById("run").onclick = async () => {
+    if (!record) {
+      status.textContent = "Aucune ligne sélectionnée";
+      return;
+    }
+
+    status.textContent = "Envoi en cours...";
+
+    try {
+      const res = await fetch("http://127.0.0.1:5000/run", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          record: record
+        })
+      });
+
+      const data = await res.json();
+
+      status.textContent = "✅ " + (data.message || "OK");
+    } catch (e) {
+      status.textContent = "❌ Erreur : " + e.message;
+    }
+  };
+</script>
+
+</body>
+</html>
